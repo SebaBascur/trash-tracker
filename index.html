@@ -510,14 +510,30 @@
     const EMOJIS = { seba: '🧔', rosa: '👩' };
     const MAX_HISTORY = 20;
 
-    function getData() {
-      try {
-        return JSON.parse(localStorage.getItem('basura_data') || '{"records":[]}');
-      } catch { return { records: [] }; }
+    // Pega aquí la URL de tu Google Apps Script Web App
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyOF3N8ebcr8oQgwypV3q_SLDruf_-COWZiETr1Yz54TTpJbwLtDnp_X6sf0uwrAeMPDQ/exec';
+
+    let currentRecords = [];
+
+    function setLoading(on) {
+      document.querySelectorAll('.btn-person').forEach(btn => {
+        btn.disabled = on;
+        btn.style.opacity = on ? '0.6' : '1';
+      });
     }
 
-    function saveData(d) {
-      localStorage.setItem('basura_data', JSON.stringify(d));
+    async function fetchRecords() {
+      setLoading(true);
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=get`);
+        const data = await res.json();
+        currentRecords = (data.records || []).slice(0, MAX_HISTORY);
+        render();
+      } catch {
+        showToast('❌ Error al cargar datos');
+      } finally {
+        setLoading(false);
+      }
     }
 
     function formatDate(iso) {
@@ -543,10 +559,9 @@
       return diff > 3 * 86400000;
     }
 
-    function buildWAMessage(person) {
-      const data = getData();
-      const last = data.records[0];
-      if (!last) return `¡Hola! 🗑️ Registré que ${NAMES[person]} sacó la basura ahora.`;
+    function buildWAMessage() {
+      const last = currentRecords[0];
+      if (!last) return '¡Hola! 🗑️ Registré que saqué la basura ahora.';
       const name = NAMES[last.person];
       const date = formatDate(last.timestamp);
       const time = formatTime(last.timestamp);
@@ -554,7 +569,7 @@
     }
 
     function updateWALinks() {
-      const msg = buildWAMessage('seba');
+      const msg = buildWAMessage();
       document.getElementById('waSeba').href = `https://wa.me/${PHONES.seba}?text=${encodeURIComponent(msg)}`;
       document.getElementById('waRosa').href = `https://wa.me/${PHONES.rosa}?text=${encodeURIComponent(msg)}`;
     }
@@ -567,10 +582,8 @@
     }
 
     function render() {
-      const data = getData();
-      const records = data.records || [];
+      const records = currentRecords;
 
-      // Last card
       const lastCard = document.getElementById('lastCard');
       const emptyState = document.getElementById('emptyState');
       const lastInfo = document.getElementById('lastInfo');
@@ -597,7 +610,6 @@
         badge.className = `days-ago ${isUrgent(last.timestamp) ? 'urgent' : last.person}`;
       }
 
-      // Score
       const sebaCount = records.filter(r => r.person === 'seba').length;
       const rosaCount = records.filter(r => r.person === 'rosa').length;
       const total = sebaCount + rosaCount;
@@ -612,7 +624,6 @@
         document.getElementById('scoreBar').style.display = 'none';
       }
 
-      // History
       const list = document.getElementById('historyList');
       if (records.length === 0) {
         list.innerHTML = '<p class="empty-history">Aún no hay registros 🫙</p>';
@@ -632,20 +643,21 @@
       updateWALinks();
     }
 
-    function registerTrash(person) {
-      const data = getData();
-      const record = {
-        person,
-        timestamp: new Date().toISOString()
-      };
-      data.records = [record, ...(data.records || [])].slice(0, MAX_HISTORY);
-      saveData(data);
-      render();
-      showToast(`✅ ¡Registrado! ${EMOJIS[person]} ${NAMES[person]} sacó la basura`);
+    async function registerTrash(person) {
+      setLoading(true);
+      try {
+        const timestamp = new Date().toISOString();
+        await fetch(`${APPS_SCRIPT_URL}?action=add&person=${person}&timestamp=${encodeURIComponent(timestamp)}`);
+        showToast(`✅ ¡Registrado! ${EMOJIS[person]} ${NAMES[person]} sacó la basura`);
+        await fetchRecords();
+      } catch {
+        showToast('❌ Error al guardar');
+        setLoading(false);
+      }
     }
 
     // Init
-    render();
+    fetchRecords();
   </script>
 </body>
 </html>
