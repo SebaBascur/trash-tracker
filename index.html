@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🗑️ ¿Quién sacó la basura?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --seba: #2D6A4F;
+      --seba-light: #D8F3DC;
+      --seba-mid: #74C69D;
+      --rosa: #C9184A;
+      --rosa-light: #FFE8EF;
+      --rosa-mid: #FF85A1;
+      --neutral: #F8F5F0;
+      --dark: #1A1A1A;
+      --muted: #6B6560;
+      --border: rgba(0,0,0,0.08);
+      --card-bg: #FFFFFF;
+      --radius: 20px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--neutral);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; left: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(116,198,157,0.15) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -200px; right: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(255,133,161,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .header-icon {
+      font-size: 3.5rem;
+      display: block;
+      margin-bottom: 0.5rem;
+      animation: wiggle 3s ease-in-out infinite;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    h1 {
+      font-family: 'Fraunces', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--dark);
+      line-height: 1.2;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--seba);
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+
+    /* LAST RECORD CARD */
+    .last-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s;
+    }
+
+    .last-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--accent-bar, #ccc);
+      transition: background 0.4s;
+    }
+
+    .last-card.seba::before { --accent-bar: var(--seba); }
+    .last-card.rosa::before { --accent-bar: var(--rosa); }
+    .last-card.empty::before { --accent-bar: #DDD; }
+
+    .last-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .last-person {
+      font-family: 'Fraunces', serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--dark);
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+
+    .last-person .person-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+      position: relative;
+      top: -3px;
+    }
+
+    .last-person.seba .person-dot { background: var(--seba); }
+    .last-person.rosa .person-dot { background: var(--rosa); }
+
+    .last-time {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .last-time strong {
+      color: var(--dark);
+      font-weight: 600;
+    }
+
+    .empty-state {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    .days-ago {
+      display: inline-block;
+      margin-top: 0.75rem;
+      padding: 0.3rem 0.85rem;
+      border-radius: 100px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .days-ago.seba { background: var(--seba-light); color: var(--seba); }
+    .days-ago.rosa { background: var(--rosa-light); color: var(--rosa); }
+    .days-ago.urgent { background: #FFF3CD; color: #856404; }
+
+    /* BUTTONS */
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-person {
+      border: none;
+      border-radius: var(--radius);
+      padding: 1.5rem 1rem;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-person:active { transform: scale(0.96); }
+    .btn-person:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+
+    .btn-person .btn-emoji { font-size: 2rem; }
+    .btn-person .btn-name { font-family: 'Fraunces', serif; font-size: 1.3rem; font-weight: 700; }
+    .btn-person .btn-sub { font-size: 0.75rem; opacity: 0.8; }
+
+    .btn-seba {
+      background: var(--seba-light);
+      color: var(--seba);
+    }
+    .btn-seba:hover { background: #B7E4C7; }
+
+    .btn-rosa {
+      background: var(--rosa-light);
+      color: var(--rosa);
+    }
+    .btn-rosa:hover { background: #FFD6E4; }
+
+    /* HISTORY */
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .history-item {
+      background: var(--card-bg);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 0.85rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .history-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .history-avatar.seba { background: var(--seba-light); color: var(--seba); }
+    .history-avatar.rosa { background: var(--rosa-light); color: var(--rosa); }
+
+    .history-info { flex: 1; }
+    .history-name { font-weight: 600; font-size: 0.9rem; color: var(--dark); }
+    .history-date { font-size: 0.78rem; color: var(--muted); margin-top: 1px; }
+
+    .history-num {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+      align-self: flex-start;
+    }
+
+    .empty-history {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-style: italic;
+    }
+
+    /* WHATSAPP */
+    .wa-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 1.25rem 1.5rem;
+    }
+
+    .wa-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--dark);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .wa-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .btn-wa {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .btn-wa:hover { transform: translateY(-1px); opacity: 0.9; }
+    .btn-wa:active { transform: scale(0.97); }
+
+    .btn-wa-seba { background: var(--seba); color: white; }
+    .btn-wa-rosa { background: var(--rosa); color: white; }
+
+    .wa-icon { font-size: 1.1rem; }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--dark);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 100px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* SCORE */
+    .score-bar {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 1.1rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.7rem;
+    }
+
+    .score-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .score-name.seba { color: var(--seba); }
+    .score-name.rosa { color: var(--rosa); }
+
+    .score-count {
+      font-family: 'Fraunces', serif;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    .score-track {
+      height: 8px;
+      background: #F0EDE8;
+      border-radius: 100px;
+      overflow: hidden;
+      margin-bottom: 0.4rem;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 100px;
+      transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .score-fill.seba { background: var(--seba-mid); }
+    .score-fill.rosa { background: var(--rosa-mid); }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <header>
+      <span class="header-icon">🗑️</span>
+      <h1>¿Quién sacó<br>la <em>basura</em>?</h1>
+      <p class="subtitle">Toca tu nombre para registrar</p>
+    </header>
+
+    <!-- LAST RECORD -->
+    <div class="last-card empty" id="lastCard">
+      <p class="last-label">Último registro</p>
+      <p class="empty-state" id="emptyState">Nadie todavía 👀</p>
+      <div id="lastInfo" style="display:none">
+        <p class="last-person" id="lastPersonEl"><span class="person-dot"></span><span id="lastPersonName"></span></p>
+        <p class="last-time">el <strong id="lastDate"></strong> a las <strong id="lastTime"></strong></p>
+        <span class="days-ago" id="daysAgo"></span>
+      </div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="btn-group">
+      <button class="btn-person btn-seba" onclick="registerTrash('seba')">
+        <span class="btn-emoji">🧔</span>
+        <span class="btn-name">Seba</span>
+        <span class="btn-sub">fui yo</span>
+      </button>
+      <button class="btn-person btn-rosa" onclick="registerTrash('rosa')">
+        <span class="btn-emoji">👩</span>
+        <span class="btn-name">Rosa</span>
+        <span class="btn-sub">fui yo</span>
+      </button>
+    </div>
+
+    <!-- SCORE -->
+    <div class="score-bar" id="scoreBar" style="display:none">
+      <p class="section-title">Marcador</p>
+      <div class="score-row">
+        <span class="score-name seba">🧔 Seba</span>
+        <span class="score-count seba" id="scoreSeba">0</span>
+      </div>
+      <div class="score-track">
+        <div class="score-fill seba" id="fillSeba" style="width:50%"></div>
+      </div>
+      <div class="score-row" style="margin-top:0.6rem">
+        <span class="score-name rosa">👩 Rosa</span>
+        <span class="score-count rosa" id="scoreRosa">0</span>
+      </div>
+      <div class="score-track">
+        <div class="score-fill rosa" id="fillRosa" style="width:50%"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <p class="section-title">Historial</p>
+    <div class="history-list" id="historyList">
+      <p class="empty-history">Aún no hay registros 🫙</p>
+    </div>
+
+    <!-- WHATSAPP -->
+    <div class="wa-card">
+      <p class="wa-title">
+        <span>📱</span> Avisar por WhatsApp
+      </p>
+      <div class="wa-buttons">
+        <a class="btn-wa btn-wa-seba" id="waSeba" href="#" target="_blank">
+          <span class="wa-icon">💬</span> Avisar a Seba
+        </a>
+        <a class="btn-wa btn-wa-rosa" id="waRosa" href="#" target="_blank">
+          <span class="wa-icon">💬</span> Avisar a Rosa
+        </a>
+      </div>
+    </div>
+
+    <footer>
+      Seba & Rosa · Registro doméstico de basura 🏠
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PHONES = {
+      seba: '56945109786',
+      rosa: '56954354068'
+    };
+
+    const NAMES = { seba: 'Seba', rosa: 'Rosa' };
+    const EMOJIS = { seba: '🧔', rosa: '👩' };
+    const MAX_HISTORY = 20;
+
+    function getData() {
+      try {
+        return JSON.parse(localStorage.getItem('basura_data') || '{"records":[]}');
+      } catch { return { records: [] }; }
+    }
+
+    function saveData(d) {
+      localStorage.setItem('basura_data', JSON.stringify(d));
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    function formatTime(iso) {
+      const d = new Date(iso);
+      return d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function daysAgoText(iso) {
+      const diff = Date.now() - new Date(iso).getTime();
+      const days = Math.floor(diff / 86400000);
+      if (days === 0) return 'hoy';
+      if (days === 1) return 'ayer';
+      return `hace ${days} días`;
+    }
+
+    function isUrgent(iso) {
+      const diff = Date.now() - new Date(iso).getTime();
+      return diff > 3 * 86400000;
+    }
+
+    function buildWAMessage(person) {
+      const data = getData();
+      const last = data.records[0];
+      if (!last) return `¡Hola! 🗑️ Registré que ${NAMES[person]} sacó la basura ahora.`;
+      const name = NAMES[last.person];
+      const date = formatDate(last.timestamp);
+      const time = formatTime(last.timestamp);
+      return `🗑️ *Registro de basura*\n\n${EMOJIS[last.person]} *${name}* sacó la basura\n📅 ${date}\n🕐 ${time}\n\n_(enviado desde la app de casa)_`;
+    }
+
+    function updateWALinks() {
+      const msg = buildWAMessage('seba');
+      document.getElementById('waSeba').href = `https://wa.me/${PHONES.seba}?text=${encodeURIComponent(msg)}`;
+      document.getElementById('waRosa').href = `https://wa.me/${PHONES.rosa}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function render() {
+      const data = getData();
+      const records = data.records || [];
+
+      // Last card
+      const lastCard = document.getElementById('lastCard');
+      const emptyState = document.getElementById('emptyState');
+      const lastInfo = document.getElementById('lastInfo');
+
+      if (records.length === 0) {
+        lastCard.className = 'last-card empty';
+        emptyState.style.display = '';
+        lastInfo.style.display = 'none';
+      } else {
+        const last = records[0];
+        lastCard.className = `last-card ${last.person}`;
+        emptyState.style.display = 'none';
+        lastInfo.style.display = '';
+
+        const personEl = document.getElementById('lastPersonEl');
+        personEl.className = `last-person ${last.person}`;
+        document.getElementById('lastPersonName').textContent = EMOJIS[last.person] + ' ' + NAMES[last.person];
+        document.getElementById('lastDate').textContent = formatDate(last.timestamp);
+        document.getElementById('lastTime').textContent = formatTime(last.timestamp);
+
+        const badge = document.getElementById('daysAgo');
+        const ago = daysAgoText(last.timestamp);
+        badge.textContent = ago;
+        badge.className = `days-ago ${isUrgent(last.timestamp) ? 'urgent' : last.person}`;
+      }
+
+      // Score
+      const sebaCount = records.filter(r => r.person === 'seba').length;
+      const rosaCount = records.filter(r => r.person === 'rosa').length;
+      const total = sebaCount + rosaCount;
+
+      if (total > 0) {
+        document.getElementById('scoreBar').style.display = '';
+        document.getElementById('scoreSeba').textContent = sebaCount;
+        document.getElementById('scoreRosa').textContent = rosaCount;
+        document.getElementById('fillSeba').style.width = `${(sebaCount / total) * 100}%`;
+        document.getElementById('fillRosa').style.width = `${(rosaCount / total) * 100}%`;
+      } else {
+        document.getElementById('scoreBar').style.display = 'none';
+      }
+
+      // History
+      const list = document.getElementById('historyList');
+      if (records.length === 0) {
+        list.innerHTML = '<p class="empty-history">Aún no hay registros 🫙</p>';
+      } else {
+        list.innerHTML = records.map((r, i) => `
+          <div class="history-item">
+            <div class="history-avatar ${r.person}">${NAMES[r.person].slice(0,2).toUpperCase()}</div>
+            <div class="history-info">
+              <p class="history-name">${EMOJIS[r.person]} ${NAMES[r.person]}</p>
+              <p class="history-date">${formatDate(r.timestamp)} · ${formatTime(r.timestamp)}</p>
+            </div>
+            <span class="history-num">#${records.length - i}</span>
+          </div>
+        `).join('');
+      }
+
+      updateWALinks();
+    }
+
+    function registerTrash(person) {
+      const data = getData();
+      const record = {
+        person,
+        timestamp: new Date().toISOString()
+      };
+      data.records = [record, ...(data.records || [])].slice(0, MAX_HISTORY);
+      saveData(data);
+      render();
+      showToast(`✅ ¡Registrado! ${EMOJIS[person]} ${NAMES[person]} sacó la basura`);
+    }
+
+    // Init
+    render();
+  </script>
+</body>
+</html>
